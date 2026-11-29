@@ -14,4 +14,4 @@ RPC_URL = "https://rpc.elysium.kinetiq.xyz"
 
 [[kv_namespaces]]
 binding = "LIMITS"
-id = "<the LIMITS namespace id>"
+id = "8643909143c645c6bd061d7bd9da5c81"
