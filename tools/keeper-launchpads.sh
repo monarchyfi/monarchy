@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The keeper for Monarchy on Ascend v5, Volta, Montra, ElysPump, Boxa and Kleos (Elysium mainnet), as
+# The keeper for Monarchy on Ascend v5, Montra and ElysPump (Elysium mainnet), as
 # .github/workflows/distribute.yml runs it every 3 hours. tools/keeper-distribute.sh stays the keeper for the one
 # Ascend router on the testnet.
 #
@@ -9,7 +9,7 @@
 # - Walks every router the factories have made (`allLodestars`; creators activate without asking us), and for each
 #   one:
 #   1. when it doesn't hold its coin's creator role, calls its `acceptCreator()` if a dry run says that goes through
-#      (an Ascend v5 activation once Ascend's 48 hour wait is over, or a Boxa hand-back); otherwise skips it (a
+#      (an Ascend v5 activation once Ascend's 48 hour wait is over); otherwise skips it (a
 #      one-step activation whose handover never landed, a wait still running). Also skips it when its buyback
 #      swapper is neither none nor a swapper from the deployments file: the creator picks the swapper, and the
 #      keeper's gas shouldn't run code Monarchy didn't deploy;

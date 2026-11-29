@@ -15,8 +15,7 @@ interface IHasPoolManager {
 }
 
 /// @title V4FeeSource
-/// @notice Shared base for the adapters of launchpads built as Uniswap v4 hooks on Elysium (Volta, Montra, ElysPump,
-/// Boxa, Kleos).
+/// @notice Shared base for the adapters of launchpads built as Uniswap v4 hooks on Elysium (Montra, ElysPump).
 /// Every coin there trades in one pool, native HYPE against the coin, so this base only supports pools whose
 /// currency0 is native HYPE and whose currency1 is the coin; fees arrive as native HYPE.
 ///
@@ -140,7 +139,7 @@ abstract contract V4FeeSource is IFeeSource {
         return address(0);
     }
 
-    /// @dev The hook that holds the role pays its fees, except where an adapter says otherwise (Volta).
+    /// @dev The hook that holds the role pays its fees, except where an adapter says otherwise.
     function payer(address) external view virtual returns (address) {
         return address(0);
     }

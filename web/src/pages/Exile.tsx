@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
-import { useChainId, useConnection, useReadContract, useReadContracts } from "wagmi";
+import { useConnection, useReadContract, useReadContracts } from "wagmi";
 import { erc721Abi, isAddress, parseUnits, type Address } from "viem";
-import { exileAbi, lodestarAbi, mockERC20Abi, voltaFeeSourceAbi } from "../abi";
+import { exileAbi, lodestarAbi, mockERC20Abi } from "../abi";
 import { tagline, TierBadge } from "../components/Tiers";
 import { TxButton, WithApproval } from "../components/Tx";
 import { ConnectPrompt, NoDeployment } from "../components/States";
@@ -12,7 +12,6 @@ import { isSet, useDeployment, ZERO } from "../lib/deployments";
 import { date, duration, fmt, label, mult } from "../lib/format";
 import { POLL, useNow, usePageTitle, useTicking } from "../lib/hooks";
 import { DISTRIBUTE_NOTE } from "../lib/constants";
-import { launchpadsByChain } from "../lib/launchpads";
 import { dayLabel, useDripDays, useLockedTotal, useLodestarCore, useRouterOf, useTokenMeta, NATIVE_META, type TokenMeta } from "../lib/monarchy";
 import { days } from "./Home";
 
@@ -25,7 +24,7 @@ export function ExilePage() {
   usePageTitle("Exile");
   const d = useDeployment();
   const core = useLodestarCore();
-  // a chain with no featured token (Elysium mainnet, where the coins are on Ascend, Volta, Montra, ElysPump, Boxa and Kleos) opens on "Lock a coin"
+  // a chain with no featured token (Elysium mainnet, where the coins are on Ascend, Montra and ElysPump) opens on "Lock a coin"
   const featured = isSet(d?.lodestar);
   const [mode, setMode] = useState<"main" | "else">(featured ? "main" : "else");
   const poolId = core.exilePoolId;
@@ -303,21 +302,6 @@ function estimate(r: Rates, points: bigint, seconds: number): { quote: bigint; s
   return { quote: over(r.rewardRate, r.periodFinish), stake: over(r.stakeRewardRate, r.stakePeriodFinish) };
 }
 
-/** The holders' share of a Volta coin's fee, in bps, which Volta pays to wallets only, so a coin locked in Exile
- * stops earning it. Undefined for a coin that isn't on Volta, or on a chain without Monarchy's Volta adapter. */
-function useVoltaHolderShare(token?: Address): number | undefined {
-  const chainId = useChainId();
-  const source = launchpadsByChain[chainId]?.launchpads.volta?.source;
-  const split = useReadContract({
-    address: source,
-    abi: voltaFeeSourceAbi,
-    functionName: "split",
-    args: [token ?? ZERO],
-    query: { enabled: !!token && isSet(source), retry: false },
-  });
-  return split.data ? Number(split.data[2]) : undefined;
-}
-
 /** "Something else": any token or LP (with rewards when it has a Lodestar), or an NFT. */
 function SomethingElse({ exile }: { exile: Address }) {
   const [kind, setKind] = useState<"token" | "nft">("token");
@@ -326,7 +310,7 @@ function SomethingElse({ exile }: { exile: Address }) {
   const bad = input !== "" && !token;
   // a token with its own Lodestar has its own Exile reward pool and tiers
   const lodestar = useRouterOf(token);
-  // A coin that pays holders dividends (ElysPump, Boxa, Kleos) has a harvest, and Exile only takes its locks in the
+  // A coin that pays holders dividends (ElysPump) has a harvest, and Exile only takes its locks in the
   // harvest's pool (anything else reverts HarvestPoolOnly), so that pool wins over whatever router the lookup found.
   const harvest = useReadContract({ address: exile, abi: exileAbi, functionName: "harvestOf", args: [token ?? ZERO], query: { enabled: !!token } });
   const harvestPool = harvest.data && harvest.data[0] !== 0n ? harvest.data[0] : undefined;
@@ -336,7 +320,6 @@ function SomethingElse({ exile }: { exile: Address }) {
   const pool = useReadContract({ address: exile, abi: exileAbi, functionName: "poolInfo", args: [poolId ?? 0n], query: { enabled: poolId !== undefined } });
   const tiers = (pool.data?.tiers ?? []) as readonly Tier[];
   const rewarded = !!harvestPool || !!router;
-  const voltaHolders = useVoltaHolderShare(token);
   const checking = !!token && (lodestar.isLoading || harvest.isLoading || (!!router && pid.isLoading) || (rewarded && pool.isLoading));
   return (
     <>
@@ -373,12 +356,6 @@ function SomethingElse({ exile }: { exile: Address }) {
                     ? "This token uses Lodestar, so this lock earns rewards by tier."
                     : "No Lodestar for this token: a plain lock, held until the unlock date, with no rewards."}
           </p>
-          {token && !checking && !!voltaHolders && (
-            <p className="warn small">
-              Volta pays this coin's own holder rewards to wallets only, so it stops earning them while it's locked here.
-              {router ? " This lock earns its Lodestar's rewards instead." : ""}
-            </p>
-          )}
           {token && !checking && (
             <div style={{ marginTop: 16 }}>
               <LockForm key={token} exile={exile} token={token} poolId={rewarded ? poolId : 0n} tiers={rewarded ? tiers : []} tiersLoading={rewarded && (!poolId || !pool.data)} canOptOut={!!router} />

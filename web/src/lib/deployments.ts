@@ -19,7 +19,7 @@ export type Deployment = {
   poolId: Hex;
   lodestar: Address;
   startBlock: number;
-  /** Ascend v5, Volta, ElysPump, Boxa, Kleos and Montra on this chain (deployments/launchpads/<chainId>.json), which share this Exile and Sandfall. */
+  /** Ascend v5, Montra and ElysPump on this chain (deployments/launchpads/<chainId>.json), which share this Exile and Sandfall. */
   pads?: LaunchpadsDeployment;
 };
 

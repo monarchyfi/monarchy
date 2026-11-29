@@ -14,13 +14,13 @@ interface ILodestarToken {
 /// @title LodestarFactory
 /// @notice Deploys one Lodestar router per launchpad pool at an address anyone can predict from the token
 /// and quote. One factory per launchpad: everything launchpad specific comes from its fee-source adapter.
-/// Activation on a two-step launchpad (Ascend, Boxa):
+/// Activation on a two-step launchpad (Ascend):
 ///   1. `predict(token, quote)` to get the router address.
 ///   2. On the launchpad: propose the router as the new creator.
 ///   3. Here: `deploy(params)`. In one transaction this creates the router, its Exile holder-rewards
 ///      pool and its Sandfall Team Treasury stream, accepts the creator role, optionally enrols the
 ///      listing set-aside and, if the dev chose so, locks the creator role to the router forever.
-/// On a one-step launchpad (Volta, Montra, ElysPump, Kleos) the order flips, because the role moves in one call
+/// On a one-step launchpad (Montra, ElysPump) the order flips, because the role moves in one call
 /// and nothing on chain would prove who sent it: `deploy(params)` first, then the launchpad's own hand-over to
 /// the router. The router earns from the moment the role arrives.
 /// The dev keeps the dev-buy tokens; only the creator fee stream moves to the router.

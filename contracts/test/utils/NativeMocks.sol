@@ -6,7 +6,7 @@ import {INativeBuybackSwapper} from "../../src/interfaces/IBuybackSwapper.sol";
 import {IV4UnlockCallback, V4PoolKey, V4SwapParams} from "../../src/interfaces/IUniswapV4.sol";
 import {MockERC20} from "../../src/mocks/MockERC20.sol";
 
-/// @notice A launchpad hook in the shape of ElysPump, Boxa and Kleos: it holds each coin's creator role and pays the
+/// @notice A launchpad hook in the shape of ElysPump: it holds each coin's creator role and pays the
 /// creator's fees in native HYPE. Works as one-step (`transferCreator`) or two-step (`propose` then `accept`).
 contract MockNativeHook {
     address public constant poolManager = address(0x9999);
@@ -192,7 +192,7 @@ contract MockNativeSwapper is INativeBuybackSwapper {
     }
 }
 
-/// @notice A coin that pays holders HYPE dividends inside itself, Kleos style: `claimFor(holder)` pushes a
+/// @notice A coin that pays holders HYPE dividends inside itself: `claimFor(holder)` pushes a
 /// holder's dividends to the holder (anyone may call), `claimRewards(holder)` pays them only when the holder calls.
 /// ElysPump style, `claim()` pays the caller's.
 contract MockDividendToken is MockERC20 {
@@ -231,7 +231,7 @@ contract MockDividendToken is MockERC20 {
     }
 }
 
-/// @notice A hook that keeps holder dividends itself, Boxa style: the holder calls `claimRewards(token, recipient)`.
+/// @notice A hook that keeps holder dividends itself: the holder calls `claimRewards(token, recipient)`.
 contract MockDividendHook {
     mapping(address token => mapping(address holder => uint256)) public dividendOf;
 

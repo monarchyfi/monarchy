@@ -50,6 +50,14 @@ contract AscendV5ForkTest is ForkBase {
     AscendV5Swapper internal v5swapper;
     LodestarFactory internal factory;
 
+    /// @dev November 10, 2026, while the fixture coins above were still inside their 14 day graduation windows.
+    /// COIN_3's, for one, ran out on November 18 and its escrow moved to phase 2 with its held fees forfeited. At a
+    /// later block the tests that trade and expect creator fees see none for that reason, not because the
+    /// integration changed (Ascend's contracts aren't upgradeable and their code is unchanged since).
+    function _defaultForkBlock() internal pure override returns (uint256) {
+        return 4_259_810;
+    }
+
     function setUp() public {
         if (!_fork()) return;
         source = new AscendV5FeeSource(IAscendV5Launchpad(LAUNCHPAD), BURN_SINK);

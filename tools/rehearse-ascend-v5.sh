@@ -2,10 +2,14 @@
 # Dress rehearsal of Monarchy on Ascend v5 on a local anvil fork of Elysium mainnet. Sends nothing to the real
 # chain: anvil forks it into a local node and every transaction goes there.
 #
-#   ELYSIUM_RPC_URL=https://rpc-live.boxa.club [FORK_BLOCK=<block>] tools/rehearse-ascend-v5.sh
+#   ELYSIUM_RPC_URL=https://rpc.elysium.kinetiq.xyz [FORK_BLOCK=4259810] tools/rehearse-ascend-v5.sh
+#
+# FORK_BLOCK defaults to November 10, 2026, while COIN was still inside its 14 day graduation window. It ran out on
+# November 18 and its held fees were forfeited, so at a later block its escrow pays the creator side nothing and
+# step 4 has nothing to route.
 #
 # 1. DeployLaunchpads with anvil's first key, an anvil EOA standing in for the multisig (ALLOW_EOA_OWNER=true). It
-#    deploys all four launchpads; this rehearsal only uses Ascend's, which needs no Exile registrar.
+#    deploys all three launchpads; this rehearsal only uses Ascend's, which needs no Exile registrar.
 # 2. A live Vanilla coin (3% fee, quoted in WHYPE) has its escrow's recipient moved (impersonated, with Ascend's own
 #    48 hour wait) to an anvil key, which then runs ActivateLaunchpad as the creator would: propose the router,
 #    deploy it with Monarchy's AscendV5Swapper. A second run before the wait is over must send nothing.
@@ -21,7 +25,7 @@
 # VITE_LAUNCHPADS_REHEARSAL=1 and VITE_MAINNET_RPC_URL pointing at it).
 set -euo pipefail
 
-: "${ELYSIUM_RPC_URL:?set ELYSIUM_RPC_URL, for example https://rpc-live.boxa.club}"
+: "${ELYSIUM_RPC_URL:?set ELYSIUM_RPC_URL, for example https://rpc.elysium.kinetiq.xyz}"
 PORT=${PORT:-8548}
 RPC=http://127.0.0.1:$PORT
 export LAUNCHPADS_FILE=deployments/launchpads/rehearsal.json
@@ -44,18 +48,14 @@ COIN=0x086f8850FBC3101c4Bdc6932c3D5f639cb34D2DF # a Vanilla coin at a 3% fee, pa
 WHYPE=0xbA876237B0F021A6c6D852d6c26E107997cC5E81
 BURN_SINK=0x9F0b0e3B362937b07Cd1E869b50687961e0c7741
 
-FORK=(--fork-url "$ELYSIUM_RPC_URL")
-[ -z "${FORK_BLOCK:-}" ] || FORK+=(--fork-block-number "$FORK_BLOCK")
+FORK_BLOCK=${FORK_BLOCK:-4259810}
+FORK=(--fork-url "$ELYSIUM_RPC_URL" --fork-block-number "$FORK_BLOCK")
 anvil "${FORK[@]}" --port "$PORT" --silent >"$LOG" 2>&1 &
 ANVIL=$!
 if [ "${KEEP_ANVIL:-}" != "1" ]; then trap 'kill $ANVIL 2>/dev/null || true' EXIT; fi
 for _ in $(seq 1 60); do cast chain-id --rpc-url "$RPC" >/dev/null 2>&1 && break || sleep 1; done
 [ "$(cast chain-id --rpc-url "$RPC")" = "99901" ] || { echo "the fork is not Elysium mainnet"; exit 1; }
 rm -f "$FILE"
-
-# Elysium is an Arbitrum Orbit chain; anvil has no ArbSys precompile, which Kleos's hooks ask about their caller
-ARBSYS=$(forge inspect contracts/src/mocks/MockArbSys.sol:MockArbSys deployedBytecode)
-cast rpc anvil_setCode 0x0000000000000000000000000000000000000064 "$ARBSYS" --rpc-url "$RPC" >/dev/null
 
 send() {
   local out

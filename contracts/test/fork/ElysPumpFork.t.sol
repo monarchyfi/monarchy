@@ -34,8 +34,8 @@ contract ElysPumpForkTest is ForkBase {
     address internal constant BLOB = 0x9a9815Af521149E8D982791703A31bca2F95f534;
     // v2, quoted in KNTQ
     address internal constant KNTQ_COIN = 0xfe7cf2348cDD998f32346CB5FD2f8C28326184da;
-    // a Kleos coin: its hook isn't ElysPump's
-    address internal constant KLEOS_COIN = 0x5e5Df82d563FCF36b6f853c4D09f89e2d18825B4;
+    // a coin from another launchpad: its hook isn't ElysPump's
+    address internal constant OTHER_COIN = 0x5e5Df82d563FCF36b6f853c4D09f89e2d18825B4;
 
     ElysPumpFeeSource internal source;
     LodestarFactory internal factory;
@@ -113,7 +113,7 @@ contract ElysPumpForkTest is ForkBase {
         vm.expectRevert(V4FeeSource.QuoteUnsupported.selector);
         source.resolve(MIX, makeAddr("someQuote"));
         vm.expectRevert(V4FeeSource.UnsupportedHook.selector);
-        source.resolve(KLEOS_COIN, address(0));
+        source.resolve(OTHER_COIN, address(0));
 
         address dev = source.creator(BLOB, bytes32(0));
         vm.prank(dev);
@@ -247,7 +247,7 @@ contract ElysPumpForkTest is ForkBase {
         assertFalse(l.isCreator());
     }
 
-    /// @dev As on Kleos: ELYSP's receiver sends the role to MIX's router. ElysPump keys receiver fees by address, so
+    /// @dev ELYSP's receiver sends the role to MIX's router. ElysPump keys receiver fees by address, so
     /// MIX's router would collect ELYSP's fees for its own lockers; the owner moves the role into ELYSP's own router.
     function test_roleSentToAnotherCoinsRouterIsRescued() public {
         Lodestar mix = _activate(MIX, address(0));

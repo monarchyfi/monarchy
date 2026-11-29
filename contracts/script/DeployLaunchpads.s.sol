@@ -15,15 +15,12 @@ import {IV4PoolManager} from "../src/interfaces/IUniswapV4.sol";
 import {IExile} from "../src/interfaces/IExile.sol";
 import {ISandfall} from "../src/interfaces/ISandfall.sol";
 import {IFeeSource} from "../src/interfaces/IFeeSource.sol";
-import {VoltaFeeSource} from "../src/sources/VoltaFeeSource.sol";
-import {KleosFeeSource} from "../src/sources/KleosFeeSource.sol";
-import {BoxaFeeSource} from "../src/sources/BoxaFeeSource.sol";
 import {AscendV5FeeSource} from "../src/sources/AscendV5FeeSource.sol";
 import {ElysPumpFeeSource} from "../src/sources/ElysPumpFeeSource.sol";
 import {MontraFeeSource} from "../src/sources/MontraFeeSource.sol";
 import {IAscendV5Launchpad} from "../src/interfaces/IAscendV5.sol";
 
-/// @notice Step 1 of 2 for Monarchy on Ascend v5, Volta, Montra, ElysPump, Boxa and Kleos (Elysium mainnet). Deploys what
+/// @notice Step 1 of 2 for Monarchy on Ascend v5, Montra and ElysPump (Elysium mainnet). Deploys what
 /// deployments/launchpads/<chainId>.json doesn't already record, so a run that stopped halfway can be repeated:
 /// - the shared core: Exile, Sandfall, the Lodestar implementation (reused from deployments/<chainId>.json when the
 ///   Ascend core is already on this chain, so every Monarchy router shares one Exile) and the V4PriceObserver;
@@ -33,11 +30,11 @@ import {IAscendV5Launchpad} from "../src/interfaces/IAscendV5.sol";
 ///   also an AscendV5Launcher, which launches new coins with their router as fee owner from the first trade. The
 ///   factory only takes its launches once the owner calls `setLauncher` (printed when the deployer isn't the owner).
 /// FACTORY_OWNER (required) owns every factory and adapter and is handed Exile; on mainnet it must be a multisig.
-/// Each factory names its routers' harvests in Exile, so the ElysPump, Boxa and Kleos factories have to become Exile
-/// registrars. On a fresh deploy Exile is still empty (no pool, no lock), so this script adds them at once with
+/// Each factory names its routers' harvests in Exile, so the ElysPump factory has to become an Exile
+/// registrar. On a fresh deploy Exile is still empty (no pool, no lock), so this script adds them at once with
 /// `addRegistrarWhileEmpty` and their routers can activate straight away. Once anything is in Exile (a re-run after
 /// the first activation, or a lock that lands mid-deploy) a registrar takes 12 hours: this script proposes it and
-/// FinishLaunchpads adds it once the timelock has passed (anyone may run it). Ascend v5, Volta and Montra routers
+/// FinishLaunchpads adds it once the timelock has passed (anyone may run it). Ascend v5 and Montra routers
 /// never name a harvest, so their factories never need the role.
 /// Exile goes to FACTORY_OWNER in the same run, so the multisig must then call `Exile.acceptOwner()`. On a fork from before Ascend v5 went live
 /// (block 422319) the Ascend pad is skipped.
@@ -139,14 +136,8 @@ contract DeployLaunchpads is LaunchpadsBase {
         (address[] memory hooks, uint8[] memory kinds, address[] memory pms) = _registry(i);
         V4PriceObserver observer = V4PriceObserver(d.observer);
         if (!_has(p.source)) {
-            if (i == VOLTA) {
-                p.source = address(new VoltaFeeSource(observer, owner, hooks, kinds));
-            } else if (i == ELYSPUMP) {
+            if (i == ELYSPUMP) {
                 p.source = address(new ElysPumpFeeSource(observer, owner, hooks, kinds));
-            } else if (i == BOXA) {
-                p.source = address(new BoxaFeeSource(observer, owner, hooks, kinds));
-            } else if (i == KLEOS) {
-                p.source = address(new KleosFeeSource(observer, owner, hooks, kinds));
             } else if (i == MONTRA) {
                 p.source = address(new MontraFeeSource(observer, owner, hooks, kinds));
             } else {

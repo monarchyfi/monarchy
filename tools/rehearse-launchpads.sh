@@ -1,29 +1,28 @@
 #!/usr/bin/env bash
-# Dress rehearsal of the Volta, Montra, ElysPump, Boxa and Kleos rollout on a local anvil fork of Elysium mainnet.
+# Dress rehearsal of the Montra and ElysPump rollout on a local anvil fork of Elysium mainnet.
 # Sends nothing to the real chain: anvil forks it into a local node and every transaction goes there. (Ascend v5
 # has its own rehearsal in its fork tests: its 48 hour wait and escrow don't fit this script's one pass.)
 #
-#   ELYSIUM_RPC_URL=https://rpc.eleos.fun [FORK_BLOCK=2845000] tools/rehearse-launchpads.sh
+#   ELYSIUM_RPC_URL=https://rpc.elysium.kinetiq.xyz [FORK_BLOCK=2845000] tools/rehearse-launchpads.sh
 #
 # 1. DeployLaunchpads with anvil's first key, an anvil EOA standing in for the multisig (ALLOW_EOA_OWNER=true).
-#    Exile is still empty, so the ElysPump, Boxa and Kleos factories become registrars in the same run, no wait.
+#    Exile is still empty, so the ElysPump factory becomes a registrar in the same run, no wait.
 # 2. FinishLaunchpads right away (it only checks the registrars now), and the stand-in multisig accepts Exile.
-# 3. One coin per launchpad: ETF (Volta), ELYSA (Montra), MIX (ElysPump v2 hook), CHUD (Boxa pairs hook) and
-#    BULL (Kleos hook A). MIX, CHUD and BULL pay their holders dividends, so Exile's harvest runs for them; Volta pays
-#    holders to wallets only and Montra's coin pays its creator side to one recipient, so those two have no
-#    harvest. Each coin's creator role is moved (impersonated) to an anvil key, which then runs ActivateLaunchpad
-#    as the creator would (on Montra that claims the fees the role brought with it first). The Kleos router gets
-#    the V4Swapper (SWAPPER=v4, phase 2); the others keep the buyback share in reserve (phase 1).
+# 3. One coin per launchpad: ELYSA (Montra) and MIX (ElysPump v2 hook). MIX pays its holders dividends, so
+#    Exile's harvest runs for it; Montra's coin pays its creator side to one recipient, so it has no harvest. Each
+#    coin's creator role is moved (impersonated) to an anvil key, which then runs ActivateLaunchpad as the creator
+#    would (on Montra that claims the fees the role brought with it first). The ElysPump router gets the
+#    V4Swapper (SWAPPER=v4, phase 2); the Montra router keeps the buyback share in reserve (phase 1).
 # 4. A locker buys and locks each coin in Exile, traders make volume, and tools/keeper-launchpads.sh runs.
-# 5. Checks that every router routed fees, that the Kleos router bought back and burned and the others kept the
-#    buyback share, that Exile harvested dividends on the three dividend coins, and that a second keeper run right
-#    after leaves the phase 1 routers alone and doesn't buy back again.
+# 5. Checks that every router routed fees, that the ElysPump router bought back and burned and the Montra router
+#    kept the buyback share, that Exile harvested dividends on the dividend coin, and that a second keeper run
+#    right after leaves the phase 1 router alone and doesn't buy back again.
 # The deployments file goes to deployments/launchpads/rehearsal.json (git-ignored) and the anvil log to
 # $TMPDIR. Needs forge, cast, anvil and jq. KEEP_ANVIL=1 leaves the node running at the end, and
 # STOP_BEFORE_KEEPER=1 (with it) stops before step 5, for poking around with cast.
 set -euo pipefail
 
-: "${ELYSIUM_RPC_URL:?set ELYSIUM_RPC_URL, for example https://rpc.eleos.fun}"
+: "${ELYSIUM_RPC_URL:?set ELYSIUM_RPC_URL, for example https://rpc.elysium.kinetiq.xyz}"
 FORK_BLOCK=${FORK_BLOCK:-2845000}
 PORT=${PORT:-8547}
 RPC=http://127.0.0.1:$PORT
@@ -45,10 +44,7 @@ CREATOR=$(addr $CREATOR_KEY)
 LOCKER=$(addr $LOCKER_KEY)
 TREASURY=0x000000000000000000000000000000000000bEEF
 
-ETF=0x3B050A7C1039FEF56e9c241608953D6E6d5c1D9E
 MIX=0x949a66AC7d58eC0a64B1414A9471F1083143FdAB
-CHUD=0xee522C896A72dbE25Ca02d6a56C9E0E41D9FD27E
-BULL=0xF3bC1443b3aC94FcD77A9808Cc51EbE6007f38bd
 ELYSA=0xCaC5B6e74eB7383AF0a6DC344D996e225BBF9a17
 
 anvil --fork-url "$ELYSIUM_RPC_URL" --fork-block-number "$FORK_BLOCK" --port "$PORT" --silent >"$LOG" 2>&1 &
@@ -57,11 +53,6 @@ if [ "${KEEP_ANVIL:-}" != "1" ]; then trap 'kill $ANVIL 2>/dev/null || true' EXI
 for _ in $(seq 1 60); do cast chain-id --rpc-url "$RPC" >/dev/null 2>&1 && break || sleep 1; done
 [ "$(cast chain-id --rpc-url "$RPC")" = "99901" ] || { echo "the fork is not Elysium mainnet"; exit 1; }
 rm -f "$FILE"
-
-# Elysium is an Arbitrum Orbit chain; anvil has no ArbSys precompile, which Kleos's hooks ask about their caller
-ARBSYS=$(forge inspect contracts/src/mocks/MockArbSys.sol:MockArbSys deployedBytecode)
-cast rpc anvil_setCode 0x0000000000000000000000000000000000000064 \
-  "$ARBSYS" --rpc-url "$RPC" >/dev/null
 
 # a fixed, generous gas limit and a receipt check: a send at exactly cast's estimate can run out of gas when the
 # block lands in a later Exile hour bucket than the estimate saw, and `cast send` exits 0 on a revert
@@ -83,11 +74,9 @@ PRIVATE_KEY=$DEPLOYER_KEY FACTORY_OWNER=$OWNER ALLOW_EOA_OWNER=true script Deplo
 EXILE=$(jq -r .exile "$FILE")
 OBSERVER=$(jq -r .observer "$FILE")
 
-for pad in elyspump boxa kleos; do
-  f=$(jq -r --arg p "$pad" '.launchpads[$p].factory' "$FILE")
-  [ "$(call "$EXILE" "isRegistrar(address)(bool)" "$f")" = true ] || { echo "$pad factory isn't a registrar after the deploy"; exit 1; }
-done
-echo "   the ElysPump, Boxa and Kleos factories are Exile registrars straight after the deploy"
+f=$(jq -r '.launchpads.elyspump.factory' "$FILE")
+[ "$(call "$EXILE" "isRegistrar(address)(bool)" "$f")" = true ] || { echo "elyspump factory isn't a registrar after the deploy"; exit 1; }
+echo "   the ElysPump factory is an Exile registrar straight after the deploy"
 
 echo "== 2. FinishLaunchpads, with no wait"
 PRIVATE_KEY=$KEEPER_KEY script FinishLaunchpads.s.sol
@@ -104,21 +93,10 @@ take_role() {
   real=$(call "$src" "creator(address,bytes32)(address)" "$coin" "$id")
   cast rpc anvil_impersonateAccount "$real" --rpc-url "$RPC" >/dev/null
   cast rpc anvil_setBalance "$real" 0x56BC75E2D63100000 --rpc-url "$RPC" >/dev/null
-  if [ "$pad" = "boxa" ]; then
-    send "$hook" "proposeCreator(bytes32,address)" "$id" "$CREATOR" --unlocked --from "$real"
-    send "$hook" "acceptCreator(bytes32)" "$id" --private-key "$CREATOR_KEY"
-  elif [ "$pad" = "elyspump" ]; then
+  if [ "$pad" = "elyspump" ]; then
     send "$hook" "setFeeReceiver(address,address)" "$coin" "$CREATOR" --unlocked --from "$real"
-  elif [ "$pad" = "volta" ]; then
-    # the role is the creator NFT; Volta's hook is its PositionManager, the NFT is its own contract
-    local nft nftId
-    nft=$(call "$src" "creatorNft(address)(address,uint256)" "$coin" | sed -n 1p)
-    nftId=$(call "$src" "creatorNft(address)(address,uint256)" "$coin" | sed -n 2p | num)
-    send "$nft" "transferFrom(address,address,uint256)" "$real" "$CREATOR" "$nftId" --unlocked --from "$real"
-  elif [ "$pad" = "montra" ]; then
-    send "$hook" "updateRecipient(bytes32,address)" "$id" "$CREATOR" --unlocked --from "$real"
   else
-    send "$hook" "transferCreator(address,address)" "$coin" "$CREATOR" --unlocked --from "$real"
+    send "$hook" "updateRecipient(bytes32,address)" "$id" "$CREATOR" --unlocked --from "$real"
   fi
   [ "$(call "$src" "creator(address,bytes32)(address)" "$coin" "$id")" = "$CREATOR" ] || {
     echo "role not moved for $coin"
@@ -143,9 +121,9 @@ buy() {
 }
 
 ROUTERS=()
-# the Kleos router buys back through the deployment's V4Swapper (phase 2); the others keep the buyback share in
-# reserve (phase 1)
-for spec in "volta $ETF none" "montra $ELYSA none" "elyspump $MIX none" "boxa $CHUD none" "kleos $BULL v4"; do
+# the ElysPump router buys back through the deployment's V4Swapper (phase 2); the Montra router keeps the buyback
+# share in reserve (phase 1)
+for spec in "montra $ELYSA none" "elyspump $MIX v4"; do
   read -r pad coin swap <<<"$spec"
   echo "== 3. $pad: activate $coin"
   take_role "$pad" "$coin"
@@ -167,8 +145,8 @@ for spec in "volta $ETF none" "montra $ELYSA none" "elyspump $MIX none" "boxa $C
   send "$EXILE" "lockERC20(address,uint256,uint64,uint256)" "$coin" "$bal" "$unlock" "$pid" --private-key "$LOCKER_KEY"
 done
 
-# volume on all five coins, spread out so the price observer sees a market and not one jump. Twenty rounds so
-# that CHUD, whose creator gets the least of the tax, clears the keeper's 0.001 HYPE minimum
+# volume on both coins, spread out so the price observer sees a market and not one jump. Twenty rounds so that
+# each router clears the keeper's 0.001 HYPE minimum
 for _ in $(seq 1 20); do
   for r in "${ROUTERS[@]}"; do
     read -r pad coin _ _ <<<"$r"
@@ -187,9 +165,9 @@ echo "== 5. keeper"
 RPC_URL=$RPC KEEPER_PRIVATE_KEY=$KEEPER_KEY tools/keeper-launchpads.sh "$FILE" 99901
 
 # right after, the phase 1 routers have nothing to route. The phase 2 router may route the creator fee its own
-# buyback just paid on Kleos's tax, but must not buy again inside the 30 minute buyback interval.
-KLEOS_ROUTER=$(call "$(jq -r '.launchpads.kleos.factory' "$FILE")" "lodestarOf(address)(address)" "$BULL")
-burnedBefore=$(call "$KLEOS_ROUTER" "totalBuybackTokensBurned()(uint256)" | num)
+# buyback just paid on ElysPump's fee, but must not buy again inside the 30 minute buyback interval.
+V4_ROUTER=$(call "$(jq -r '.launchpads.elyspump.factory' "$FILE")" "lodestarOf(address)(address)" "$MIX")
+burnedBefore=$(call "$V4_ROUTER" "totalBuybackTokensBurned()(uint256)" | num)
 echo "== 5b. keeper again, right after"
 second=$(RPC_URL=$RPC KEEPER_PRIVATE_KEY=$KEEPER_KEY tools/keeper-launchpads.sh "$FILE" 99901)
 echo "$second"
@@ -197,7 +175,7 @@ if [ "$(grep -c "^distribute()" <<<"$second" || true)" -gt 1 ] || grep -q "^harv
   echo "the second keeper run did more than route the buyback's own fee"
   exit 1
 fi
-[ "$(call "$KLEOS_ROUTER" "totalBuybackTokensBurned()(uint256)" | num)" = "$burnedBefore" ] || {
+[ "$(call "$V4_ROUTER" "totalBuybackTokensBurned()(uint256)" | num)" = "$burnedBefore" ] || {
   echo "bought back twice inside the buyback interval"
   exit 1
 }
@@ -220,6 +198,6 @@ done
 harvested=$(cast logs --from-block "$FORK_BLOCK" --address "$EXILE" "Harvested(address indexed,uint256 indexed,uint256,bool)" \
   --rpc-url "$RPC" --json | jq length)
 echo "Exile harvests: $harvested"
-[ "$harvested" -ge 3 ] || ok=0
+[ "$harvested" -ge 1 ] || ok=0
 rm -f "$FILE"
 if [ "$ok" = 1 ]; then echo "rehearsal passed"; else echo "rehearsal FAILED"; exit 1; fi

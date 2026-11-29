@@ -9,28 +9,23 @@ import {Lodestar} from "../src/Lodestar.sol";
 import {LodestarFactory} from "../src/LodestarFactory.sol";
 import {ILodestar} from "../src/interfaces/ILodestar.sol";
 import {IFeeSource} from "../src/interfaces/IFeeSource.sol";
-import {IBoxaHook, IMontraHook, IMontraToken} from "../src/interfaces/ILaunchpadHooks.sol";
+import {IMontraHook, IMontraToken} from "../src/interfaces/ILaunchpadHooks.sol";
 import {V4FeeSource} from "../src/sources/V4FeeSource.sol";
 import {AscendV5FeeSource} from "../src/sources/AscendV5FeeSource.sol";
 import {IAscendV5Escrow} from "../src/interfaces/IAscendV5.sol";
 import {MonarchTiers} from "../src/libraries/MonarchTiers.sol";
-import {MockArbSys} from "../src/mocks/MockArbSys.sol";
 
-/// @notice Activate a Lodestar for a coin on Ascend v5, Volta, Montra, ElysPump, Boxa or Kleos, run by the coin's
-/// creator (PRIVATE_KEY is the address the launchpad records as creator: the holder of the creator NFT on Volta, the
-/// fee receiver on ElysPump, the pool's recipient on Montra).
-/// LAUNCHPAD=ascend|volta|montra|elyspump|boxa|kleos, TOKEN=<coin>,
+/// @notice Activate a Lodestar for a coin on Ascend v5, Montra or ElysPump, run by the coin's creator (PRIVATE_KEY
+/// is the address the launchpad records as creator: the fee receiver on ElysPump, the pool's recipient on Montra).
+/// LAUNCHPAD=ascend|montra|elyspump, TOKEN=<coin>,
 /// TREASURY=<Team Treasury recipient, permanent>. The order follows the launchpad, so a creator can't get it wrong:
-/// - Boxa (two-step, like Ascend): `proposeCreator(poolId, router)` on the hook, then `factory.deploy`, which
-///   accepts the role.
-/// - Volta, Montra, ElysPump and Kleos (one-step): `factory.deploy` first, then the hand-over (Volta: the creator
-///   NFT's `transferFrom(creator, router, id)`; ElysPump: `setFeeReceiver(coin, router)`; Kleos:
-///   `transferCreator(coin, router)`; Montra: `updateRecipient(poolId, router)`). If the second transaction doesn't
+/// - Montra and ElysPump (one-step): `factory.deploy` first, then the hand-over (ElysPump:
+///   `setFeeReceiver(coin, router)`; Montra: `updateRecipient(poolId, router)`). If the second transaction doesn't
 ///   land, run the script again: it sees the router and only hands the role over.
 ///   On Montra the fees the hook holds for the pool follow the role, so the script first pays the creator what
-///   they earned (`claim(poolId, creator)`) unless CLAIM_FIRST=false. Volta, ElysPump, Boxa and Kleos keep earned
-///   fees by address, so the creator claims those on the launchpad whenever they like. A Volta coin whose creator
-///   share is 0, or an ElysPump coin whose receiver share is 0, has nothing to route and can't be activated.
+///   they earned (`claim(poolId, creator)`) unless CLAIM_FIRST=false. ElysPump keeps earned fees by address, so
+///   the creator claims those on the launchpad whenever they like. An ElysPump coin whose receiver share is 0 has
+///   nothing to route and can't be activated.
 /// - Ascend v5 (two-step with a 48 hour wait): `proposeRecipient(router)` on the pool's escrow, then
 ///   `factory.deploy`, which leaves the hand-off pending. Run the script again once the 48 hours are over (any
 ///   funded key will do then) and it calls the router's `acceptCreator()`. QUOTE=whype|usdc|kntq|<address> picks
@@ -46,10 +41,6 @@ import {MockArbSys} from "../src/mocks/MockArbSys.sol";
 /// script prints the `rescueDeploy` calldata for the factory owner instead.
 contract ActivateLaunchpad is LaunchpadsBase {
     function run() external {
-        // forge runs the script in its own EVM, which has no ArbSys; Kleos's hooks call it. This stand-in only
-        // exists in that local run (on chain the real precompile answers), so on Kleos pass --skip-simulation too:
-        // forge's second, on-chain-state simulation doesn't carry it.
-        if (block.chainid == ELYSIUM_MAINNET) vm.etch(address(0x64), type(MockArbSys).runtimeCode);
         Launchpads memory d = _lpLoad();
         uint256 li = _padIndex(vm.envString("LAUNCHPAD"));
         require(_has(d.pads[li].factory), "no factory for this launchpad in the deployments file; run DeployLaunchpads");
@@ -60,7 +51,7 @@ contract ActivateLaunchpad is LaunchpadsBase {
         _activateV4(d, li, token, pk, me);
     }
 
-    /// @dev Every launchpad but Ascend: Boxa two-step, the others one-step.
+    /// @dev Every launchpad but Ascend: Montra and ElysPump, both one-step.
     function _activateV4(Launchpads memory d, uint256 li, address token, uint256 pk, address me) internal {
         LodestarFactory factory = LodestarFactory(d.pads[li].factory);
         V4FeeSource source = V4FeeSource(d.pads[li].source);
@@ -98,16 +89,10 @@ contract ActivateLaunchpad is LaunchpadsBase {
         _preflight(source, factory, d.exile, token, poolId, p.cfg.swapper);
 
         vm.startBroadcast(pk);
-        if (twoStep) {
-            require(li == BOXA, "two-step activation is written for Boxa");
-            (address hook,) = source.hookOf(token);
-            if (source.pendingCreator(token, poolId) != predicted) IBoxaHook(hook).proposeCreator(poolId, predicted);
-            require(factory.deploy(p) == predicted, "deployed somewhere else");
-        } else {
-            if (li == MONTRA && vm.envOr("CLAIM_FIRST", true)) _claimMontra(source, token, me);
-            require(factory.deploy(p) == predicted, "deployed somewhere else");
-            _handOver(source, token, poolId, predicted);
-        }
+        require(!twoStep, "two-step activation is only written for Ascend");
+        if (li == MONTRA && vm.envOr("CLAIM_FIRST", true)) _claimMontra(source, token, me);
+        require(factory.deploy(p) == predicted, "deployed somewhere else");
+        _handOver(source, token, poolId, predicted);
         vm.stopBroadcast();
         _check(predicted);
     }
@@ -134,7 +119,7 @@ contract ActivateLaunchpad is LaunchpadsBase {
         (, bytes4 claimSelector) = source.dividendClaim(token);
         require(
             claimSelector != bytes4(0) || source.holdersShareBps(token, poolId) == 0,
-            "this coin pays holders a share Exile can't pass on to lockers (Kleos hook C); it can't be activated"
+            "this coin pays holders a share Exile can't pass on to lockers; it can't be activated"
         );
         require(
             claimSelector == bytes4(0) || Exile(payable(exile)).isRegistrar(address(factory)),
@@ -247,7 +232,7 @@ contract ActivateLaunchpad is LaunchpadsBase {
     }
 
     /// @dev A one-step hand-over, as the adapter builds it, always to the contract that holds the role (the coin's
-    /// hook, or Volta's creator NFT).
+    /// hook).
     function _handOver(V4FeeSource source, address token, bytes32 poolId, address router) internal {
         IFeeSource.Call[] memory cs = source.transferOutCalls(token, poolId, router);
         require(cs.length == 1, "the adapter has no one-step hand-over");

@@ -6,10 +6,10 @@ import {console2} from "forge-std/Script.sol";
 import {Exile} from "../src/Exile.sol";
 
 /// @notice Only needed when DeployLaunchpads had to propose a registrar instead of adding it at once (Exile already
-/// held a pool or a lock): makes the ElysPump, Boxa and Kleos factories Exile registrars once their 12 hour proposals
-/// have matured. `addRegistrar` is permissionless after the timelock, so any funded key can run this (PRIVATE_KEY).
-/// Their routers can activate from then on. On a fresh deploy it only checks that the registrars are in place. The
-/// Ascend v5, Volta and Montra factories never need the role (their routers name no harvest).
+/// held a pool or a lock): makes the ElysPump factory an Exile registrar once its 12 hour proposal
+/// has matured. `addRegistrar` is permissionless after the timelock, so any funded key can run this (PRIVATE_KEY).
+/// Its routers can activate from then on. On a fresh deploy it only checks that the registrars are in place. The
+/// Ascend v5 and Montra factories never need the role (their routers name no harvest).
 contract FinishLaunchpads is LaunchpadsBase {
     function run() external {
         Launchpads memory d = _lpLoad();

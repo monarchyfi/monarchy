@@ -9,16 +9,12 @@ import {
   iAscendV5LaunchpadAbi,
   iAscendV5SeatAbi,
   elysPumpFeeSourceAbi,
-  iBoxaHookAbi,
   iElysPumpHookAbi,
-  iKleosHookAbi,
   iMontraHookAbi,
-  iVoltaCreatorNFTAbi,
   lodestarAbi,
   lodestarFactoryAbi,
   montraFeeSourceAbi,
   v4FeeSourceAbi,
-  voltaFeeSourceAbi,
 } from "../abi";
 import { PageMark } from "../components/NavGlyphs";
 import { TxButton } from "../components/Tx";
@@ -45,7 +41,7 @@ import { AscendLaunch, CoinProfileCard, TwoWays } from "./AscendLaunch";
 /** IFeeSource.Handover.OneStep */
 const ONE_STEP = 1;
 
-/** The Lodestar page on a chain with Ascend v5, Volta, Montra, ElysPump, Boxa and Kleos: the creator picks the launchpad and
+/** The Lodestar page on a chain with Ascend v5, Montra and ElysPump: the creator picks the launchpad and
  * pastes a coin, the page checks the coin really is on that launchpad, then shows its router or the activation steps
  * that launchpad needs. */
 export function PadsLodestar({ pads }: { pads: LaunchpadsDeployment }) {
@@ -73,8 +69,8 @@ export function PadsLodestar({ pads }: { pads: LaunchpadsDeployment }) {
           Lodestar
         </h1>
         <p className="muted">
-          Your coin's creator fees, paid to the holders who lock it. A Lodestar holds your coin's creator role on Ascend, Volta, Montra,
-          ElysPump, Boxa or Kleos and pays the fees to Exile lockers by tier, with any share you choose bought back and burned or streamed
+          Your coin's creator fees, paid to the holders who lock it. A Lodestar holds your coin's creator role on Ascend, Montra or
+          ElysPump and pays the fees to Exile lockers by tier, with any share you choose bought back and burned or streamed
           to the team through Sandfall. Locked coins keep earning the coin's own holder dividends too. Later changes wait 12 hours, in
           public. No fees.
         </p>
@@ -130,15 +126,6 @@ type Handover = { pad: string; how: string; wait: "instant" | "none" | "48 hours
 
 /** How the router takes over a coin's creator fees on each launchpad, and how long that takes. */
 const HANDOVERS: Record<PadKey, Handover[]> = {
-  volta: [
-    {
-      pad: "Volta",
-      how: "Activate, which creates the router, then send it the coin's creator NFT from your wallet. Only coins that pay their creator a share can be activated.",
-      wait: "instant",
-    },
-  ],
-  kleos: [{ pad: "Kleos", how: "Activate, which creates the router, then send it the coin's creator role from your wallet.", wait: "instant" }],
-  boxa: [{ pad: "Boxa", how: "Propose the router as creator from your wallet, then activate: the router is created and accepts in the same transaction.", wait: "instant" }],
   montra: [
     {
       pad: "Montra",
@@ -210,7 +197,7 @@ type Found = {
   quote: Address;
   /** the coin trades through a hook this launchpad's adapter knows, whatever it is quoted in */
   onHook: boolean;
-  /** ElysPump or Volta: a coin that pays its fee receiver (creator) nothing, so there is nothing for a router to route */
+  /** ElysPump: a coin that pays its fee receiver nothing, so there is nothing for a router to route */
   noShare: boolean;
   /** Montra: the coin pays its creator side to its holders, and Montra never lets such a coin change recipient */
   paidToHolders: boolean;
@@ -229,8 +216,8 @@ const ZERO_ID: Hex = `0x${"0".repeat(64)}`;
 
 /** The reads that place a coin: per launchpad its router (`lodestarOf`) and `predict`, which only the coin's own
  * launchpad answers without reverting. The v4 launchpads are asked for the HYPE pair plus `hookOf`, which a coin on
- * a known hook answers even when it is quoted in something else; ElysPump and Volta also for the coin's receiver
- * (creator) share and Montra for the pool's recipient, which say why `predict` refused a HYPE-paired coin. Ascend is
+ * a known hook answers even when it is quoted in something else; ElysPump also for the coin's receiver
+ * share and Montra for the pool's recipient, which say why `predict` refused a HYPE-paired coin. Ascend is
  * asked for each of its quote assets. */
 function probesOf(list: { info: PadInfo }[]): Probe[] {
   return list.flatMap(({ info }, i): Probe[] =>
@@ -240,7 +227,7 @@ function probesOf(list: { info: PadInfo }[]): Probe[] {
           { i, kind: "of", quote: ZERO },
           { i, kind: "predict", quote: ZERO },
           { i, kind: "hook", quote: ZERO },
-          ...(info.key === "elyspump" || info.key === "volta" ? [{ i, kind: "share" as const, quote: ZERO }] : []),
+          ...(info.key === "elyspump" ? [{ i, kind: "share" as const, quote: ZERO }] : []),
           ...(info.key === "montra" ? [{ i, kind: "recipient" as const, quote: ZERO }] : []),
         ],
   );
@@ -255,7 +242,6 @@ function PadToken({ pads, token, choice, onSwitch }: { pads: LaunchpadsDeploymen
       const { pad } = list[i];
       if (kind === "of") return { address: pad.factory, abi: lodestarFactoryAbi, functionName: "lodestarOf", args: [token] } as const;
       if (kind === "predict") return { address: pad.factory, abi: lodestarFactoryAbi, functionName: "predict", args: [token, quote] } as const;
-      if (kind === "share" && list[i].info.key === "volta") return { address: pad.source, abi: voltaFeeSourceAbi, functionName: "creatorShareBps", args: [token] } as const;
       if (kind === "share") return { address: pad.source, abi: elysPumpFeeSourceAbi, functionName: "receiverShareBps", args: [token] } as const;
       if (kind === "recipient") return { address: pad.source, abi: montraFeeSourceAbi, functionName: "creator", args: [token, ZERO_ID] } as const;
       return { address: pad.source, abi: v4FeeSourceAbi, functionName: "hookOf", args: [token] } as const;
@@ -305,7 +291,7 @@ function PadToken({ pads, token, choice, onSwitch }: { pads: LaunchpadsDeploymen
       return (
         <>
           <PadCheck name={name} />
-          <NoShare name={name} volta={target.info.key === "volta"} />
+          <NoShare name={name} />
         </>
       );
     if (target.paidToHolders)
@@ -396,10 +382,10 @@ function PadCheck({ name, quote, children }: { name: string; quote?: string; chi
   );
 }
 
-/** An ElysPump coin launched with a fee receiver share of 0, or a Volta coin with a creator share of 0: its fees go to
- * the platform, its holders and its own buybacks, so a router would receive nothing. The shares are fixed at launch. */
-function NoShare({ name, volta }: { name: string; volta: boolean }) {
-  const who = volta ? "creator" : "fee receiver";
+/** An ElysPump coin launched with a fee receiver share of 0: its fees go to the platform, its holders and its own
+ * buybacks, so a router would receive nothing. The shares are fixed at launch. */
+function NoShare({ name }: { name: string }) {
+  const who = "fee receiver";
   return (
     <Card>
       <Empty title={`This coin pays its ${who} nothing`}>
@@ -456,8 +442,6 @@ function PadActivate({ pads, f, token, predicted, poolId }: { pads: LaunchpadsDe
   const montra = info.key === "montra";
   // ElysPump calls the creator role the coin's fee receiver; Montra, the pool's fee recipient
   const elyspump = info.key === "elyspump";
-  // Volta: the creator role is an NFT, sent to the router like any ERC-721
-  const volta = info.key === "volta";
   // ElysPump: the fee receiver's share of each trade's fee, after the platform's 30%
   const share = useReadContract({
     address: pad.source,
@@ -465,15 +449,6 @@ function PadActivate({ pads, f, token, predicted, poolId }: { pads: LaunchpadsDe
     functionName: "receiverShareBps",
     args: [token],
     query: { enabled: elyspump, ...POLL.query },
-  });
-  // Volta: the creator NFT and its id, and the creator's share of each trade's fee after the protocol's 30%
-  const vo = useReadContracts({
-    allowFailure: false,
-    contracts: [
-      { address: pad.source, abi: voltaFeeSourceAbi, functionName: "creatorNft", args: [token] },
-      { address: pad.source, abi: voltaFeeSourceAbi, functionName: "creatorShareBps", args: [token] },
-    ],
-    query: { enabled: volta, ...POLL.query },
   });
   // Montra: a recipient that is a contract (a splitter) can't call the factory, so a wallet can't activate the coin
   const recipientCode = useBytecode({ address: creator, query: { enabled: montra && !!creator } });
@@ -491,7 +466,7 @@ function PadActivate({ pads, f, token, predicted, poolId }: { pads: LaunchpadsDe
   const s = useActivationSettings();
   const [route, setRoute] = useState<"default" | "v4">("default");
 
-  if (!r.data || code.isLoading || (volta && !vo.data) || (montra && recipientCode.isLoading)) return <LoadingCard />;
+  if (!r.data || code.isLoading || (montra && recipientCode.isLoading)) return <LoadingCard />;
   const [handover, , pending, holdersBps, [, claimSelector], [, hookInfo], registrar, defaultSwapper, setAt, delay] = r.data;
   const twoStep = handover !== ONE_STEP;
   const deployed = !!code.data && code.data !== "0x";
@@ -528,8 +503,7 @@ function PadActivate({ pads, f, token, predicted, poolId }: { pads: LaunchpadsDe
     return (
       <Card>
         <Empty title="This coin can't be activated">
-          It pays its holders a share of the tax that Exile can't pass on to lockers: a holder share on Kleos's multi-quote hooks (paid in
-          stock tokens) or on Boxa's newest launcher. Coins on those hooks without a holder share work.
+          It pays its holders a share of the fee that Exile can't pass on to lockers, so a Lodestar can't take it over.
         </Empty>
       </Card>
     );
@@ -546,15 +520,12 @@ function PadActivate({ pads, f, token, predicted, poolId }: { pads: LaunchpadsDe
 
   const handedOver = twoStep ? same(pending, predicted) : same(creator, predicted);
   const owedQuote = owed.data?.[1] ?? 0n;
-  const [nft, nftId] = vo.data?.[0] ?? [];
   const youOnly = !you
     ? elyspump
       ? "Only the coin's fee receiver can do this"
       : montra
         ? "Only the coin's fee recipient can do this"
-        : volta
-          ? "Only the holder of the coin's creator NFT can do this"
-          : "Only the coin's creator can do this"
+        : "Only the coin's creator can do this"
     : undefined;
 
   const deployStep = (
@@ -603,108 +574,78 @@ function PadActivate({ pads, f, token, predicted, poolId }: { pads: LaunchpadsDe
   );
 
   const steps: { title: string; done: boolean; body: React.ReactNode }[] = [];
-  if (twoStep) {
+  steps.push({ title: "Activate", done: deployed, body: deployStep });
+  if (montra)
     steps.push({
-      title: "Propose the router as creator",
-      done: handedOver,
-      body: (
-        <>
-          <p className="muted small">On {info.name}'s hook. The router accepts the role in the next step, and nobody else can deploy it. Fees you earned before stay yours to claim on {info.name}.</p>
-          <TxButton
-            headroom
-            disabledReason={youOnly ?? (handedOver ? "Done" : undefined)}
-            request={() => hook && { address: hook, abi: iBoxaHookAbi, functionName: "proposeCreator", args: [poolId, predicted] }}
-          >
-            Propose router
-          </TxButton>
-          <RouterCheck predicted={predicted} />
-        </>
-      ),
-    });
-    steps.push({ title: "Activate", done: deployed, body: deployStep });
-  } else {
-    steps.push({ title: "Activate", done: deployed, body: deployStep });
-    if (montra)
-      steps.push({
-        title: "Claim what you've earned (optional)",
-        done: handedOver || owedQuote === 0n,
-        body: (
-          <>
-            <p className="muted small">
-              {info.name} keeps a coin's unclaimed creator fees with the coin, so they move to the router with the role. Claim them first to
-              keep them, or skip this to send them to your lockers.
-              {owedQuote > 0n ? (
-                <>
-                  {" "}
-                  Waiting for you now: <Amt value={owedQuote} decimals={18} symbol="HYPE" />.
-                </>
-              ) : null}
-            </p>
-            <TxButton
-              headroom
-              disabledReason={youOnly ?? (handedOver ? "Done" : owedQuote === 0n ? "Nothing to claim" : undefined)}
-              request={() => hook && creator && { address: hook, abi: iMontraHookAbi, functionName: "claim", args: [poolId, creator] }}
-            >
-              Claim my fees
-            </TxButton>
-          </>
-        ),
-      });
-    steps.push({
-      title: elyspump
-        ? "Make the router the coin's fee receiver"
-        : montra
-          ? "Make the router the coin's fee recipient"
-          : volta
-            ? "Send the creator NFT to the router"
-            : "Hand the creator role to the router",
-      done: handedOver,
+      title: "Claim what you've earned (optional)",
+      done: handedOver || owedQuote === 0n,
       body: (
         <>
           <p className="muted small">
-            {volta ? `On ${info.name}'s creator NFT` : `On ${info.name}'s hook`}, once the router exists (never before: a role sent to an empty
-            address can only be recovered by Monarchy). The router earns from the moment the role arrives.
-            {info.key === "kleos" || elyspump ? ` Fees you earned before stay yours to claim on ${info.name}.` : ""}
-            {volta ? ` Fees ${info.name} has already credited to you stay yours to claim on ${info.name}.` : ""}
-            {montra && owedQuote > 0n ? " What you haven't claimed goes with it." : ""}
+            {info.name} keeps a coin's unclaimed creator fees with the coin, so they move to the router with the role. Claim them first to
+            keep them, or skip this to send them to your lockers.
+            {owedQuote > 0n ? (
+              <>
+                {" "}
+                Waiting for you now: <Amt value={owedQuote} decimals={18} symbol="HYPE" />.
+              </>
+            ) : null}
           </p>
           <TxButton
             headroom
-            disabledReason={youOnly ?? (!deployed ? "Activate first" : handedOver ? "Done" : undefined)}
-            request={() =>
-              volta
-                ? nft && creator && nftId !== undefined
-                  ? { address: nft, abi: iVoltaCreatorNFTAbi, functionName: "transferFrom", args: [creator, predicted, nftId] }
-                  : undefined
-                : hook &&
-                  (elyspump
-                    ? { address: hook, abi: iElysPumpHookAbi, functionName: "setFeeReceiver", args: [token, predicted] }
-                    : montra
-                      ? { address: hook, abi: iMontraHookAbi, functionName: "updateRecipient", args: [poolId, predicted] }
-                      : { address: hook, abi: iKleosHookAbi, functionName: "transferCreator", args: [token, predicted] })
-            }
+            disabledReason={youOnly ?? (handedOver ? "Done" : owedQuote === 0n ? "Nothing to claim" : undefined)}
+            request={() => hook && creator && { address: hook, abi: iMontraHookAbi, functionName: "claim", args: [poolId, creator] }}
           >
-            {elyspump || montra ? "Make the router the fee " + (elyspump ? "receiver" : "recipient") : volta ? "Send the creator NFT" : "Hand over creator role"}
+            Claim my fees
           </TxButton>
-          <RouterCheck predicted={predicted} />
         </>
       ),
     });
-  }
+  steps.push({
+    title: elyspump
+      ? "Make the router the coin's fee receiver"
+      : montra
+        ? "Make the router the coin's fee recipient"
+        : "Hand the creator role to the router",
+    done: handedOver,
+    body: (
+      <>
+        <p className="muted small">
+          On {info.name}'s hook, once the router exists (never before: a role sent to an empty
+          address can only be recovered by Monarchy). The router earns from the moment the role arrives.
+          {elyspump ? ` Fees you earned before stay yours to claim on ${info.name}.` : ""}
+          {montra && owedQuote > 0n ? " What you haven't claimed goes with it." : ""}
+        </p>
+        <TxButton
+          headroom
+          disabledReason={youOnly ?? (!deployed ? "Activate first" : handedOver ? "Done" : undefined)}
+          request={() =>
+            hook &&
+            (elyspump
+              ? { address: hook, abi: iElysPumpHookAbi, functionName: "setFeeReceiver", args: [token, predicted] }
+              : montra
+                ? { address: hook, abi: iMontraHookAbi, functionName: "updateRecipient", args: [poolId, predicted] }
+                : undefined)
+          }
+        >
+          {elyspump || montra ? "Make the router the fee " + (elyspump ? "receiver" : "recipient") : "Hand over creator role"}
+        </TxButton>
+        <RouterCheck predicted={predicted} />
+      </>
+    ),
+  });
 
   return (
     <Card title="Activate Lodestar" right={<Badge tone="grey">{info.name}</Badge>}>
       <div className="summary">
         <Row k="Coin" v={<>{sym && <b className="text">{sym}</b>} <Addr address={token} /></>} />
         <Row
-          k={`${elyspump ? "Fee receiver" : montra ? "Fee recipient" : volta ? "Creator NFT holder" : "Creator"} on ${info.name}`}
+          k={`${elyspump ? "Fee receiver" : montra ? "Fee recipient" : "Creator"} on ${info.name}`}
           v={<><Addr address={creator} /> {you && <Badge tone="green">you</Badge>}</>}
         />
-        {volta && nftId !== undefined && <Row k="Creator NFT" v={<>#{nftId.toString()} <Addr address={nft} /></>} />}
         <Row k="Router address" v={<><Addr address={predicted} /> {deployed && <Badge tone="green">deployed</Badge>}</>} />
         <Row k="Hook" v={<Addr address={hook} />} />
         {elyspump && share.data !== undefined && <Row k="The router's share of each trade's fee" v={pct((share.data * 7n) / 10n)} />}
-        {volta && vo.data && <Row k="The router's share of each trade's fee" v={pct((vo.data[1] * 7n) / 10n)} />}
       </div>
       {notReady && <p className="warn small">Monarchy is still finishing its setup on {info.name}. Activations open within 12 hours.</p>}
       <ol className="steps">
