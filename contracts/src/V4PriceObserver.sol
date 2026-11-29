@@ -5,8 +5,8 @@ import {IV4PoolManager, V4PoolKey} from "./interfaces/IUniswapV4.sol";
 import {V4State} from "./libraries/V4State.sol";
 
 /// @title V4PriceObserver
-/// @notice A reference price for Uniswap v4 pools that publish none of their own (Boxa and Kleos hooks keep no
-/// readable average), for Lodestar's buyback floor. One contract for every pool, keyed by (pool manager, pool id).
+/// @notice A reference price for Uniswap v4 pools that publish none of their own (the Montra and ElysPump
+/// hooks keep no readable average), for Lodestar's buyback floor. One contract for every pool, keyed by (pool manager, pool id).
 /// Anyone may `poke` a pool; every router does at the start of `distribute`, and the keeper does too.
 ///
 /// Each poke records the spot price, and the average folds in the previous observation weighted by how long it

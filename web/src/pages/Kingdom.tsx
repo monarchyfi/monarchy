@@ -70,7 +70,7 @@ export function KingdomPage() {
           Monarchy is free tooling for every token on Elysium. Lock any token, LP or NFT in Exile until a date you choose, and
           stream any token or HYPE through Sandfall on a schedule anyone can check, with no launchpad needed. When a coin's
           creator enrolls it in Lodestar, its creator fees go to the holders who lock it, more the longer they lock. That works
-          for coins on Ascend, Volta, Montra, ElysPump, Boxa and Kleos. Every lock, stream and payout shows in the Garden, and
+          for coins on Ascend, Montra and ElysPump. Every lock, stream and payout shows in the Garden, and
           Monarchy keeps none of it.
         </p>
       </div>

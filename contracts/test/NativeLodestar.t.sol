@@ -19,7 +19,7 @@ import {
     MockDividendHook
 } from "./utils/NativeMocks.sol";
 
-/// @notice Lodestar on a launchpad shaped like Volta, Montra, ElysPump, Boxa and Kleos: fees in native HYPE, one-step or two-step
+/// @notice Lodestar on a launchpad shaped like Montra and ElysPump: fees in native HYPE, one-step or two-step
 /// handover, coins that pay holders dividends. The real launchpads are covered by the fork tests.
 contract NativeLodestarTest is Test {
     address internal constant DEAD = 0x000000000000000000000000000000000000dEaD;
@@ -454,7 +454,7 @@ contract NativeLodestarTest is Test {
         assertEq(hook.owedOf(address(token)), 0);
     }
 
-    /// @dev A launchpad that pays the role's fees from another contract (Volta's escrow): the router stores that
+    /// @dev A launchpad that pays the role's fees from another contract (say, an NFT launchpad's fee escrow): the router stores that
     /// payer at initialize and calls it too, but never a payer the adapter names later.
     function test_launchpadCallsMayGoToThePayerStoredAtInitialize() public {
         MockNativeHook escrow = new MockNativeHook();

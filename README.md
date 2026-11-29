@@ -41,7 +41,7 @@ Monarchy builds on the same two tools. A coin's creator enrolls it in Lodestar, 
 
 Launchpads on Elysium already split each coin's trading fee between the creator, the platform and often a buyback, and Ascend now offers fee splits as well, so a fee split on its own isn't new. What none of them give holders is a reason to stay. Monarchy is the locking, vesting and rewards layer for coins on the [supported launchpads](#supported-launchpads): holders lock and earn the coin's creator fees, team tokens vest in public, and the Garden shows all of it live from the contracts.
 
-On these launchpads the creator role collects a share of every swap fee: on Ascend's mainnet launchpad (v5) a fee the creator picks from 1% to 10%, and on Volta, Montra, ElysPump, Boxa and Kleos the creator's cut of the coin's tax, paid in HYPE. Without Monarchy that money sits in one wallet, holders earn nothing for holding, and promises about rewards or vesting can't be checked on chain. Monarchy replaces those promises with contracts:
+On these launchpads the creator role collects a share of every swap fee: on Ascend's mainnet launchpad (v5) a fee the creator picks from 1% to 10%, and on Montra and ElysPump the creator's cut of the coin's fee, paid in HYPE. Without Monarchy that money sits in one wallet, holders earn nothing for holding, and promises about rewards or vesting can't be checked on chain. Monarchy replaces those promises with contracts:
 
 - **Lock to earn.** Holding a coin earns nothing on its own. Holders who lock it in Exile earn a share of its creator fees, by tier from Peasant (0.5x for a day) to Monarch (4x for a month), so rewards go to the people who stay, not to wallets that sell the next day. Locks can be extended but never shortened or cancelled, and a team can lock its own supply without rewards so every reward goes to the other lockers.
 - **Vest in the open.** Sandfall streams team, contributor and treasury tokens out linearly, after a cliff or in daily, weekly or monthly steps, in any token or native HYPE. Every stream shows on chain whether its creator can cancel it, so "the team tokens are vested" becomes something anyone can check.
@@ -50,26 +50,23 @@ On these launchpads the creator role collects a share of every swap fee: on Asce
 
 ## Supported launchpads
 
-Monarchy works with coins on six launchpads on Elysium mainnet. What differs per launchpad lives in a small adapter, so a new one can be added without redeploying the core contracts.
+Monarchy works with coins on three launchpads on Elysium mainnet. What differs per launchpad lives in a small adapter, so a new one can be added without redeploying the core contracts.
 
 | Launchpad | Creator fees paid in | Holder dividends passed on to lockers | How a coin joins |
 |---|---|---|---|
 | [Ascend](https://ascendlaunch.xyz) (v5) | The quote asset: WHYPE, USDC or KNTQ | None (v5 coins pay no holder dividends) | Launch through Monarchy, or switch a Vanilla coin with a 48 hour hand-off |
-| [Volta](https://volta.family) | HYPE | None (Volta leaves contracts out) | The creator sends the coin's creator NFT to its Lodestar |
 | [Montra](https://montramarkets.xyz) | HYPE | None | The creator points the pool's fee recipient at its Lodestar |
 | [ElysPump](https://elysp.com) | HYPE | Yes | The creator sets its Lodestar as the fee receiver |
-| [Boxa](https://boxa.club) | HYPE | Yes, except on its newest launcher, whose coins join only without a holder share | The creator proposes its Lodestar, which accepts the role |
-| [Kleos](https://thekleos.xyz) | HYPE | Yes on hooks A and B; coins on its multi-quote hooks join only without a holder share | The creator transfers the creator role to its Lodestar |
 
 Which coins on each launchpad qualify (for example, only coins paired with HYPE on most of them) is listed in [docs/launchpads.md](docs/launchpads.md#what-each-launchpad-supports).
 
 ### On Ascend's mainnet launchpad (v5)
 
-Ascend v5 gives each coin a creator escrow. There are two ways onto Monarchy: launch a new coin through Monarchy's `AscendV5Launcher`, which makes its router the escrow's recipient from the first trade in the same transaction, with the coin's picture uploaded as on Ascend's own form, or launch on Ascend as a Vanilla coin and switch, where the creator proposes its Lodestar as the escrow's recipient and 48 hours later anyone completes the hand-off (Ascend's wait, which nobody can shorten). Buybacks run through the coin's own Uniswap v4 pool at any fee Ascend allows. The mainnet deploy, activation and keeper scripts and the website's Lodestar page cover it alongside Volta, Montra, ElysPump, Boxa and Kleos. See [docs/ascend-v5.md](docs/ascend-v5.md) for the activation steps, how Ascend's held fees work and what is still to deploy.
+Ascend v5 gives each coin a creator escrow. There are two ways onto Monarchy: launch a new coin through Monarchy's `AscendV5Launcher`, which makes its router the escrow's recipient from the first trade in the same transaction, with the coin's picture uploaded as on Ascend's own form, or launch on Ascend as a Vanilla coin and switch, where the creator proposes its Lodestar as the escrow's recipient and 48 hours later anyone completes the hand-off (Ascend's wait, which nobody can shorten). Buybacks run through the coin's own Uniswap v4 pool at any fee Ascend allows. The mainnet deploy, activation and keeper scripts and the website's Lodestar page cover it alongside Montra and ElysPump. See [docs/ascend-v5.md](docs/ascend-v5.md) for the activation steps, how Ascend's held fees work and what is still to deploy.
 
-### On Volta, Montra, ElysPump, Boxa and Kleos
+### On Montra and ElysPump
 
-The Uniswap v4 launchpads on Elysium mainnet already split each coin's trading fee between the creator, the platform and (on most of them) the holders and a buyback, so Monarchy doesn't offer them another split. It gives their holders a reason to lock: the creator hands the coin's creator role to a Lodestar, and the creator's share of the fee, paid in HYPE, goes to the holders who lock the coin in Exile (50% by default, by tier), with 20% bought back and burned and 30% streamed to the team. Locked coins don't give up the coin's own holder dividends either: on ElysPump, Boxa and Kleos, Exile claims them and passes them on to the lockers. One router design serves all five through a small adapter per launchpad, tested against the real hooks on a mainnet fork. See [docs/launchpads.md](docs/launchpads.md) for the activation guide per launchpad, the fee rules and the mainnet runbook.
+The Uniswap v4 launchpads on Elysium mainnet already split each coin's trading fee between the creator, the platform and (on ElysPump) the holders and a buyback, so Monarchy doesn't offer them another split. It gives their holders a reason to lock: the creator hands the coin's creator role to a Lodestar, and the creator's share of the fee, paid in HYPE, goes to the holders who lock the coin in Exile (50% by default, by tier), with 20% bought back and burned and 30% streamed to the team. Locked coins don't give up the coin's own holder dividends either: on ElysPump, Exile claims them and passes them on to the lockers. One router design serves both through a small adapter per launchpad, tested against the real hooks on a mainnet fork. See [docs/launchpads.md](docs/launchpads.md) for the activation guide per launchpad, the fee rules and the mainnet runbook.
 
 ## Monarchy runs on Monarchy
 
@@ -100,7 +97,7 @@ flowchart LR
 |---|---|
 | **Exile** | Locks ERC-20s (including v2 LP), ERC-721s and ERC-1155s. Locks can be extended, never shortened, cancelled or transferred. ERC-20 locks earn holder rewards by tier, paid as a 3 day drip, and stop earning the second they unlock. |
 | **Sandfall** | Vesting streams (linear, with an optional cliff, or in daily, weekly or monthly steps) in any non-rebasing ERC-20 or native HYPE, each with a chart of what unlocks by when. The creator decides at creation whether a stream can be cancelled, and the site badges it. Rolling streams back Lodestar's Team Treasury. |
-| **Lodestar** | A fee router for one token on Ascend, or on Volta, Montra, ElysPump, Boxa or Kleos where the quote is native HYPE ([details](docs/launchpads.md)). The creator launches on the launchpad's own site and keeps the dev buy, then hands the token's *creator role* to its Lodestar. Anyone can call `distribute()`, and the team's keeper calls it every 3 hours so fees never pile up into one big payout: token-side fees are all paid to Exile lockers in the token itself (or, if the creator chooses, burned), and quote-side fees split by the creator's percentages into **buyback and burn**, **holder rewards** (Exile) and a **Team Treasury** (streamed through Sandfall). Ascend's listing set-aside stays off, so the creator's whole fee share reaches the router. |
+| **Lodestar** | A fee router for one token on Ascend, or on Montra or ElysPump where the quote is native HYPE ([details](docs/launchpads.md)). The creator launches on the launchpad's own site and keeps the dev buy, then hands the token's *creator role* to its Lodestar. Anyone can call `distribute()`, and the team's keeper calls it every 3 hours so fees never pile up into one big payout: token-side fees are all paid to Exile lockers in the token itself (or, if the creator chooses, burned), and quote-side fees split by the creator's percentages into **buyback and burn**, **holder rewards** (Exile) and a **Team Treasury** (streamed through Sandfall). Ascend's listing set-aside stays off, so the creator's whole fee share reaches the router. |
 
 ### Exile tiers
 
@@ -120,7 +117,7 @@ No lock, no rewards. A holder can also lock without rewards (a team locking its 
 - **Slow changes.** Split, swapper and slippage changes, and Exile tier changes, wait behind a 12 hour timelock and expire if not executed within 7 days after it. Anyone can carry a change out once the wait ends, the steward can cancel it before then, and a new proposal restarts the wait. The token's Lodestar page and the Garden show every pending change with its countdown. Settings chosen at activation apply immediately.
 - **Locked router.** At activation the creator can lock the creator role to the Lodestar forever (the default on the site and in the activation script), so the router can't be swapped out; without it, the steward can lock it later. Even locked, it can move to the same token's router on a newer Monarchy factory: the factory owner names that factory, the steward proposes the move, and anyone can carry it out after 7 days' notice. On a live chain the factory owner is a multisig, separate from every steward, so no single key can start a move; the deploy script refuses a plain wallet there. For mainnet the plan is a 2-of-2 with one key held by the Ascend team. On testnet the owner is still the deploy wallet. A different successor named meanwhile stops it. A lock can't be placed while a hand-off is pending.
 - **Guarded buybacks.** The minimum output is the stricter of a floor at Ascend's on-chain EMA price (on the Uniswap v4 launchpads, Monarchy's own 30 minute time-weighted average) and one at spot, less the pool fee or the coin's buy tax and a slippage allowance (default 10%, min 1%, max 20%); spot alone is never trusted. Each buy spends at most 0.5% of the pool's quote depth (and waits while the pool has no active liquidity to measure), so it moves the price less than a sandwich pays in fees, and buys are at least 30 minutes apart, so calling `distribute` many times in one block can't push the whole reserve through between a buy and a sell. Bigger amounts and skipped buys wait in reserve and go out in pieces; holders and treasury are still paid. Every buyback must actually deliver its minimum to the burn address. The swapper is chosen by the steward behind the timelock, and a dishonest one could keep the margin above that minimum, so swapper changes are worth watching.
-- **Front-run safe activation.** Only the pool's current creator can deploy its Lodestar, at an address derived from the pool id. On the one-step launchpads (Volta, Montra, ElysPump, Kleos) the creator deploys first and hands the role over after; a role sent to the address before the router existed, or to another coin's router by mistake, can only be finished by the factory owner (`rescueDeploy`).
+- **Front-run safe activation.** Only the pool's current creator can deploy its Lodestar, at an address derived from the pool id. On the one-step launchpads (Montra, ElysPump) the creator deploys first and hands the role over after; a role sent to the address before the router existed, or to another coin's router by mistake, can only be finished by the factory owner (`rescueDeploy`).
 - **Launchpad adapters.** Everything launchpad specific sits in a stateless adapter that only answers views and lists calls; the router sends those calls itself, only to its own hook, with no value. A coin names its own hook, and the adapter only accepts hooks its owner (the multisig) registered; the registry only grows. Exile's dividend harvest only takes three fixed claim shapes, set by the factory at activation.
 - **Fuzz and invariant tested.** Random sequences of locks, payouts, claims, top-ups, cancels, fees and failed buybacks check that Exile stays solvent and never pays out more than it received, that every Sandfall stream stays fully backed, and that every unit of quote a Lodestar handles ends up burned, locked, streamed or held in its buyback reserve.
 
@@ -160,16 +157,16 @@ Sample Token (SMPL) is launched on Ascend's live testnet launchpad with Monarchy
 
 ```
 contracts/src        Lodestar, LodestarFactory, AscendSwapper, Exile, Sandfall, V4Swapper, V4PriceObserver,
-                     sources/ (the Ascend, Volta, Montra, ElysPump, Boxa and Kleos adapters), interfaces, mocks
+                     sources/ (the Ascend, Montra and ElysPump adapters), interfaces, mocks
 contracts/test       Foundry tests, including a full mock-Ascend integration test and fork/ (the real
-                     Ascend v5, Volta, Montra, ElysPump, Boxa and Kleos contracts on an Elysium mainnet fork)
-contracts/script     DeployMocks, DeployCore, LaunchOnAscend, ActivateLodestar, DemoFlow; for Ascend v5, Volta,
-                     Montra, ElysPump, Boxa and Kleos: DeployLaunchpads, FinishLaunchpads, ActivateLaunchpad, LaunchAscend
+                     Ascend v5, Montra and ElysPump contracts on an Elysium mainnet fork)
+contracts/script     DeployMocks, DeployCore, LaunchOnAscend, ActivateLodestar, DemoFlow; for Ascend v5,
+                     Montra and ElysPump: DeployLaunchpads, FinishLaunchpads, ActivateLaunchpad, LaunchAscend
 deployments/         <chainId>.json written by the scripts and read by the website; launchpads/<chainId>.json
-                     for Ascend v5, Volta, Montra, ElysPump, Boxa and Kleos
+                     for Ascend v5, Montra and ElysPump
 web/                 Vite + React + wagmi site (landing page, Kingdom overview, Lodestar, Exile, Sandfall)
 services/image-pin/  the coin picture upload (a Cloudflare Worker that pins to IPFS, as Ascend's form does)
-docs/                Architecture notes, the Volta, Montra, ElysPump, Boxa and Kleos guide, and the demo script
+docs/                Architecture notes, the Montra and ElysPump guide, and the demo script
 tools/               demo-local.sh, keeper scripts, rehearse-launchpads.sh, rehearse-ascend-v5.sh, export-abis.mjs,
                      offline solc shim
 ```
@@ -244,7 +241,7 @@ If buybacks through the Infinity vault misbehave, Lodestar keeps the buyback sha
 
 The keeper (`.github/workflows/distribute.yml`) calls `distribute()` every 3 hours from a wallet that holds only gas money, set as the `KEEPER_PRIVATE_KEY` Actions secret. Each run checks that `RPC_URL` serves chain 99801, lets `cast` estimate the gas, and fails when the receipt shows a revert, so a broken distribute is a red run rather than a green one. When Exile's reward pool is more than 6 hours behind (after an outage), the run first catches it up with `poke`, one call's worth of hours at a time, so the payouts inside `distribute()` stay light. If `distribute()` fails or a holder payout is parked, it catches up again and tries once more.
 
-### Ascend v5, Volta, Montra, ElysPump, Boxa and Kleos on Elysium mainnet
+### Ascend v5, Montra and ElysPump on Elysium mainnet
 
 `DeployLaunchpads` (with `FinishLaunchpads` after it, a check unless a registrar had to wait 12 hours) deploys the shared core, an adapter, a buyback swapper per pool manager and a factory per launchpad; creators activate with `ActivateLaunchpad`, and `tools/keeper-launchpads.sh` keeps every router distributing and harvesting. `tools/rehearse-launchpads.sh` and `tools/rehearse-ascend-v5.sh` run all of it on a local fork first. The steps, the owner's powers and the per-launchpad details are in [docs/launchpads.md](docs/launchpads.md).
 
@@ -253,7 +250,7 @@ The keeper (`.github/workflows/distribute.yml`) calls `distribute()` every 3 hou
 | | |
 |---|---|
 | **Working** | Lodestar, Exile and Sandfall live on Elysium testnet with two demo tokens (USDC and stock quotes); burns, buybacks and token rewards to lockers proven on Ascend's pools; web app for all three at monarchy.fi, with the Garden, an analytics page listing every lock, stream and router; docs at docs.monarchy.fi; CI on every change |
-| **Built, not deployed** | Ascend v5, Volta, Montra, ElysPump, Boxa and Kleos support: native HYPE and WHYPE/USDC/KNTQ routing, a dividend harvest in Exile, Uniswap v4 buybacks, Ascend's 48 hour hand-off with an accept step on the site and in the keeper, launching new Ascend coins straight into a router, and mainnet deploy, activation and keeper scripts, tested against the real launchpads on a mainnet fork and rehearsed end to end on a local one |
+| **Built, not deployed** | Ascend v5, Montra and ElysPump support: native HYPE and WHYPE/USDC/KNTQ routing, a dividend harvest in Exile, Uniswap v4 buybacks, Ascend's 48 hour hand-off with an accept step on the site and in the keeper, launching new Ascend coins straight into a router, and mainnet deploy, activation and keeper scripts, tested against the real launchpads on a mainnet fork and rehearsed end to end on a local one |
 | **In progress** | A testnet redeploy with the latest security review fixes |
 | **Before launch** | Third-party security audit, the upgrade multisig shared with the Ascend team, mainnet deploy (after Elysium's public launch on November 9), Monarchy token launch on Ascend |
 | **Next** | ElysPump's first launchpad (its Uniswap v3 coins), kHYPE treasury option, TWAP buybacks, Ascend NFT holder bonus in Exile, an indexer for history and APR charts |

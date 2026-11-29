@@ -10,7 +10,7 @@ compatibility_date = "2026-10-01"
 ALLOWED_ORIGINS = "https://monarchy.fi"
 CHAIN_ID = "99901"
 # the same public Elysium RPC the site reads; only smart-contract wallets' signatures are checked through it
-RPC_URL = "https://rpc.eleos.fun"
+RPC_URL = "https://rpc.elysium.kinetiq.xyz"
 
 [[kv_namespaces]]
 binding = "LIMITS"

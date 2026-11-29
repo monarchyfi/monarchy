@@ -144,8 +144,8 @@ send Ascend distributes with a 2,000,000 gas floor, and the keeper warns on a `C
 Buybacks go through `AscendV5Swapper`, which rebuilds the pool key from the pool's escrow and swaps exact quote in
 through the launch pool, coins straight to Ascend's BurnSink (v5 coins refuse `0x…dEaD`). The swap cost the floor
 allows for is the pool's own `currentFee`. Lodestar now tries buybacks on pools costing up to 11% (it was 5%), so
-every v5 fee level, builder fee included, gets its buyback. The limit is shared by every launchpad, so Volta,
-Montra, ElysPump, Boxa and Kleos buybacks also go through at a buy fee of up to 11%. Ascend's EMA only moves on swaps, so after a sharp move
+every v5 fee level, builder fee included, gets its buyback. The limit is shared by every launchpad, so Montra
+and ElysPump buybacks also go through at a buy fee of up to 11%. Ascend's EMA only moves on swaps, so after a sharp move
 the floor skips buybacks until trading brings the average back in line.
 
 ## Tests
@@ -154,7 +154,7 @@ the floor skips buybacks until trading brings the average back in line.
 Vanilla coins at 1%, 3% and 10% fees and both token orders:
 
 ```sh
-ELYSIUM_RPC_URL=https://rpc-live.boxa.club forge test --match-contract AscendV5ForkTest
+ELYSIUM_RPC_URL=https://rpc.elysium.kinetiq.xyz forge test --match-contract AscendV5ForkTest
 ```
 
 `contracts/test/fork/AscendV5LauncherFork.t.sol` launches real coins through `AscendV5Launcher` on the same fork: at
@@ -170,7 +170,7 @@ may have no picture.
 ## Deploying and running it
 
 Ascend v5 is the first launchpad in the mainnet scripts (`LAUNCHPAD=ascend`), so it shares the multisig owner,
-Exile, Sandfall and the Lodestar implementation with Volta, Montra, ElysPump, Boxa and Kleos (docs/launchpads.md):
+Exile, Sandfall and the Lodestar implementation with Montra and ElysPump (docs/launchpads.md):
 
 - `DeployLaunchpads` deploys `AscendV5FeeSource`, an `AscendV5Swapper`, a factory and an `AscendV5Launcher`, and
   records them under `launchpads.ascend` in `deployments/launchpads/99901.json`. The factory never needs to be an
@@ -181,8 +181,8 @@ Exile, Sandfall and the Lodestar implementation with Volta, Montra, ElysPump, Bo
 - `tools/keeper-launchpads.sh` sends `acceptCreator()` for any router whose wait is over, then keeps it
   distributing. It counts the pool's fees that haven't reached the escrow yet as work, since `distribute` collects
   them first, and scales its minimum to the quote's decimals.
-- `ELYSIUM_RPC_URL=https://rpc-live.boxa.club tools/rehearse-ascend-v5.sh` runs all of it on an anvil fork of the
-  latest block, with a live 3% Vanilla coin: deploy, activation, a keeper run during the wait that leaves the router
+- `ELYSIUM_RPC_URL=https://rpc.elysium.kinetiq.xyz tools/rehearse-ascend-v5.sh` runs all of it on an anvil fork of
+  November 10, 2026 (block 4259810, while its 3% Vanilla coin was still inside its graduation window): deploy, activation, a keeper run during the wait that leaves the router
   alone, and the keeper accepting and routing WHYPE to lockers, the treasury and the buyback afterwards. Then the
   owner names the launcher, `LaunchAscend` launches a new coin through it, and the keeper routes its fees with no
   creator fee ever reaching a wallet.
@@ -207,11 +207,8 @@ Ascend waits:
 | --- | --- | --- |
 | Ascend, launched through Monarchy | the router is the fee wallet from the first trade | none |
 | Ascend, launched on Ascend | propose on the escrow, activate, accept | 48 hours, in Ascend's escrow |
-| Volta | activate (the router is created), then the creator sends it the coin's creator NFT; coins with a creator share of 0 can't be activated | none |
 | Montra | activate (the router is created), claim what the pool holds for you, then make the router the coin's fee recipient (`updateRecipient`); coins that pay their holders can't be activated | none |
 | ElysPump | activate (the router is created), then the fee receiver makes it the coin's fee receiver (`setFeeReceiver`); coins with a receiver share of 0 can't be activated | none |
-| Boxa | the creator proposes the router, then activating creates it and accepts in the same transaction | none |
-| Kleos | activate (the router is created), then the creator sends it the role | none |
 
 ## Not done yet
 

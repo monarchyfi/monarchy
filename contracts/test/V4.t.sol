@@ -10,7 +10,7 @@ import {MockERC20} from "../src/mocks/MockERC20.sol";
 import {MockV4PoolManager, MockNativeHook} from "./utils/NativeMocks.sol";
 import {V4FeeSource} from "../src/sources/V4FeeSource.sol";
 import {MontraFeeSource} from "../src/sources/MontraFeeSource.sol";
-import {BoxaFeeSource} from "../src/sources/BoxaFeeSource.sol";
+import {ElysPumpFeeSource} from "../src/sources/ElysPumpFeeSource.sol";
 
 contract V4StateReader {
     function read(IV4PoolManager pm, bytes32 id) external view returns (uint160, int24, uint24, uint128) {
@@ -153,24 +153,24 @@ contract V4Test is Test {
         hooks[0] = address(h1);
         uint8[] memory kinds = new uint8[](1);
         kinds[0] = 1;
-        BoxaFeeSource src = new BoxaFeeSource(obs, address(this), hooks, kinds);
+        ElysPumpFeeSource src = new ElysPumpFeeSource(obs, address(this), hooks, kinds);
         (uint8 kind, address hpm) = src.hooks(address(h1));
         assertEq(kind, 1);
         assertEq(hpm, h1.poolManager());
         assertEq(src.hookCount(), 1);
 
         vm.expectRevert(V4FeeSource.KnownHook.selector);
-        src.addHook(address(h1), 2);
+        src.addHook(address(h1), 1);
         vm.expectRevert(V4FeeSource.BadKind.selector);
         src.addHook(address(h2), 0);
         vm.expectRevert(V4FeeSource.BadKind.selector);
-        src.addHook(address(h2), 5); // Boxa has four kinds
+        src.addHook(address(h2), 2); // ElysPump has one kind
         vm.expectRevert(V4FeeSource.ZeroAddress.selector);
         src.addHook(address(0), 1);
         vm.prank(address(0xBAD));
         vm.expectRevert(V4FeeSource.OnlyOwner.selector);
-        src.addHook(address(h2), 3);
-        src.addHook(address(h2), 3);
+        src.addHook(address(h2), 1);
+        src.addHook(address(h2), 1);
         assertEq(src.hookCount(), 2);
 
         src.transferOwner(address(0xB0B));

@@ -14,15 +14,15 @@ import {ILodestar} from "./interfaces/ILodestar.sol";
 import {ILodestarFactory} from "./interfaces/ILodestarFactory.sol";
 
 /// @title Lodestar
-/// @notice Fee router for one launchpad token (Ascend, Volta, Montra, ElysPump, Boxa or Kleos). Once it holds the
+/// @notice Fee router for one launchpad token (Ascend, Montra or ElysPump). Once it holds the
 /// token's creator role on the launchpad, every creator fee lands here, and anyone can call `distribute()` to
 /// route it:
 ///   - project-token fees are burned, or, if the creator chose so, paid in full to Exile lockers;
 ///   - quote fees (an ERC-20, or native HYPE) are split by the creator's chosen percentages between buyback
 ///     and burn, Exile holder rewards and the Team Treasury (a Sandfall stream).
 /// Everything launchpad specific goes through the launchpad's fee-source adapter, fixed at initialize, and the
-/// router only ever sends launchpad calls to the contract that holds the creator role (and, on Volta, to the
-/// escrow that pays it).
+/// router only ever sends launchpad calls to the contract that holds the creator role (and, where an adapter
+/// names one, to the contract that pays it).
 /// Split changes wait behind a 12 hour timelock. The creator role can be locked here forever, so the
 /// router can't be swapped out; even then it can move to this token's router on a newer Monarchy
 /// factory, proposed by the steward and announced 7 days ahead. No protocol fee. Deployed as one minimal
@@ -67,10 +67,10 @@ contract Lodestar is ILodestar, ReentrancyGuard {
     /// @notice The launchpad's fee-source adapter: views and the calls this router sends as the creator.
     IFeeSource public source;
     /// @notice The contract that holds the creator role (Ascend's testnet launchpad, an Ascend v5 pool's escrow,
-    /// Volta's creator NFT, a Montra, ElysPump, Boxa or Kleos hook). With `payer`, the only address this router
+    /// a Montra or ElysPump hook). With `payer`, the only address this router
     /// sends launchpad calls to.
     address public hook;
-    /// @notice The contract that pays the role's fees when it isn't `hook` (Volta's fee escrow), else address(0).
+    /// @notice The contract that pays the role's fees when it isn't `hook` (none of the supported launchpads has one), else address(0).
     /// Read from the adapter once, at initialize, like `hook`.
     address public payer;
     IListingDesk public desk;
@@ -221,11 +221,11 @@ contract Lodestar is ILodestar, ReentrancyGuard {
         emit Initialized(p.poolId, p.token, p.quote, p.steward, p.config);
     }
 
-    /// @notice Second half of a two-step creator handover (Ascend, Boxa). On Ascend v5 it works only once the
+    /// @notice Second half of a two-step creator handover (Ascend). On Ascend v5 it works only once the
     /// launchpad's 48 hour wait has passed, so it is called then, by anyone. The current creator must have proposed
     /// this Lodestar on the launchpad first; that call is the consent, so anyone may finish the hand-off. The
     /// factory calls this at deploy, and it works again later if the role ever left (an expired lock, a hand-out
-    /// the steward reverses), so a token can come back to Monarchy. On one-step launchpads (Volta, ElysPump, Kleos,
+    /// the steward reverses), so a token can come back to Monarchy. On one-step launchpads (ElysPump,
     /// Montra) the role simply arrives and there is nothing to accept.
     /// A creator handing the role back should claim their own fees first: on Ascend whatever is still owed when
     /// the hand-off completes is paid to the new creator, this router, and routed. Accepting also clears the
@@ -236,7 +236,7 @@ contract Lodestar is ILodestar, ReentrancyGuard {
         emit CreatorAccepted();
     }
 
-    /// @notice Fees on Volta, Montra, ElysPump, Boxa and Kleos arrive in native HYPE. Plain accept, no logic, so a payout landing in
+    /// @notice Fees on Montra and ElysPump arrive in native HYPE. Plain accept, no logic, so a payout landing in
     /// the middle of `distribute` can't re-enter anything. Routers quoted in an ERC-20 refuse HYPE, which they
     /// could never route.
     receive() external payable {
@@ -533,8 +533,8 @@ contract Lodestar is ILodestar, ReentrancyGuard {
         emit CreatorRoleLocked(until);
     }
 
-    /// @notice Hand the creator role to `next`: proposed on two-step launchpads (Ascend, Boxa), where `next`
-    /// accepts, and moved at once on one-step launchpads (Volta, Montra, ElysPump, Kleos). Blocked while locked;
+    /// @notice Hand the creator role to `next`: proposed on two-step launchpads (Ascend), where `next`
+    /// accepts, and moved at once on one-step launchpads (Montra, ElysPump). Blocked while locked;
     /// `next = 0` cancels a pending hand-off and is always allowed.
     function transferCreatorOut(address next) external onlySteward {
         if (next != address(0) && block.timestamp < creatorLockedUntil) revert CreatorRoleIsLocked();

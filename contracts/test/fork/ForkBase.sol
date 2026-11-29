@@ -15,14 +15,12 @@ import {IFeeSource} from "../../src/interfaces/IFeeSource.sol";
 import {IV4PoolManager, V4PoolKey} from "../../src/interfaces/IUniswapV4.sol";
 import {V4FeeSource} from "../../src/sources/V4FeeSource.sol";
 import {MonarchTiers} from "../../src/libraries/MonarchTiers.sol";
-import {MockArbSys} from "../../src/mocks/MockArbSys.sol";
 
 /// @notice Monarchy core on a fork of Elysium mainnet (chain 99901), against the launchpads' real contracts.
-/// Set ELYSIUM_RPC_URL to run (for example https://rpc.eleos.fun); without it every fork test is skipped.
+/// Set ELYSIUM_RPC_URL to run (for example https://rpc.elysium.kinetiq.xyz); without it every fork test is skipped.
 /// ELYSIUM_FORK_BLOCK pins a block. Nothing here is broadcast: forge forks the chain into a local EVM.
 abstract contract ForkBase is Test {
     address internal constant DEAD = 0x000000000000000000000000000000000000dEaD;
-    address internal constant ARB_SYS = 0x0000000000000000000000000000000000000064;
     uint16 internal constant BURN_BPS = 2000;
     uint16 internal constant HOLDERS_BPS = 5000;
     uint16 internal constant TREASURY_BPS = 3000;
@@ -39,17 +37,22 @@ abstract contract ForkBase is Test {
     mapping(address pm => V4Swapper) internal swapperOf;
 
     /// @dev False (and the test skipped) when no RPC is configured.
+    /// @dev The block a suite forks at when ELYSIUM_FORK_BLOCK is unset; 0 = the latest block. A suite whose
+    /// fixture coins change state over time (a graduation deadline passing, say) pins the block they were picked at.
+    function _defaultForkBlock() internal pure virtual returns (uint256) {
+        return 0;
+    }
+
     function _fork() internal returns (bool) {
         string memory rpc = vm.envOr("ELYSIUM_RPC_URL", string(""));
         if (bytes(rpc).length == 0) {
             vm.skip(true);
             return false;
         }
-        uint256 blk = vm.envOr("ELYSIUM_FORK_BLOCK", uint256(0));
+        uint256 blk = vm.envOr("ELYSIUM_FORK_BLOCK", _defaultForkBlock());
         if (blk == 0) vm.createSelectFork(rpc);
         else vm.createSelectFork(rpc, blk);
         assertEq(block.chainid, 99901, "not Elysium mainnet");
-        vm.etch(ARB_SYS, type(MockArbSys).runtimeCode);
         exile = new Exile();
         sandfall = new Sandfall();
         impl = new Lodestar();

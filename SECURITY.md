@@ -50,6 +50,8 @@ Five internal security reviews have run. Each finding was shown with a proof-of-
 
   Also confirmed and left as they are: locks made before a coin's harvest is set earn dividends that go to the harvest pool's lockers (documented in the fifth pass); a hook that pays a creator fee straight to the router during a buyback swap understates that buyback's spend slightly, and the router's accounting stays whole (its reserve never exceeds its balance); a dishonest steward-chosen swapper can keep the margin above the minimum output (documented in docs/ARCHITECTURE.md).
 
+- **November 29, 2026:** Volta, Boxa and Kleos support was removed: their adapters (`VoltaFeeSource`, `BoxaFeeSource`, `KleosFeeSource`), fork tests, script branches, keeper and rehearsal steps, and site flows are gone, along with `MockArbSys`, which only Kleos's hooks needed. Lodestar, LodestarFactory, Exile, Sandfall, V4FeeSource and the swappers keep their code (only comments changed), so the generic pieces those launchpads used stay in place: the router's `payer` call target, the two-step handover and Exile's `claimRewards(holder)` and hook-based harvest shapes. The reviews above describe the code as it was then.
+
 ## Design guarantees
 
 See the security model in the [README](README.md#security-model) and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-/// @notice The subset of Uniswap v4's PoolManager that Monarchy uses, with v4's own ABI. Volta, Montra, ElysPump,
-/// Boxa and Kleos all run the official PoolManager code on Elysium (some share one deployment, some have their own).
+/// @notice The subset of Uniswap v4's PoolManager that Monarchy uses, with v4's own ABI. Montra and ElysPump
+/// run the official PoolManager code on Elysium (ElysPump's v2 hook on a deployment of its own).
 /// Currencies and hooks are plain addresses here (v4 wraps them in user-defined types, which encode the same), and
 /// address(0) is native HYPE. A pool's id is `keccak256(abi.encode(key))`.
 struct V4PoolKey {

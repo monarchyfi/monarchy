@@ -35,8 +35,8 @@ import {IExile} from "./interfaces/IExile.sol";
 /// any other reward. HYPE a token pushes to Exile on its own (a permissionless claim made for Exile) is counted per
 /// sender and joins that token's next harvest. Only registrars (Monarchy's factories, added by the owner behind a
 /// 12 hour timelock, or at once while Exile is still empty) name harvest pools, and the call has one of three fixed shapes, never with value:
-/// `claimFor(exile)`, `claimRewards(exile)` (Kleos) or `claim()` (ElysPump) on the token itself, or
-/// `claimRewards(token, exile)` on the token's hook (Boxa). The owner can never move a locked token or a reward.
+/// `claimFor(exile)`, `claimRewards(exile)` or `claim()` (ElysPump) on the token itself, or
+/// `claimRewards(token, exile)` on the token's hook. The owner can never move a locked token or a reward.
 contract Exile is IExile, ReentrancyGuard, IERC721Receiver, IERC1155Receiver {
     using SafeERC20 for IERC20;
 
@@ -128,9 +128,9 @@ contract Exile is IExile, ReentrancyGuard, IERC721Receiver, IERC1155Receiver {
     uint256 internal constant REWARD = 0; // stream paid in the pool's reward token
     uint256 internal constant STAKE = 1; // stream paid in the stake token
     /// @dev The dividend claims a harvest may call. On the stake token, as `selector(address(this))`: a coin's
-    /// `claimFor(holder)` (no supported launchpad uses it today) and Kleos coins' `claimRewards(holder)`; or with no argument, ElysPump coins' `claim()`,
-    /// which pays the caller. On another contract (the coin's hook), as `selector(stakeToken, address(this))`: Boxa
-    /// hooks' `claimRewards(token, recipient)`, which pays the caller's dividends in that token to the recipient.
+    /// `claimFor(holder)` or `claimRewards(holder)` (no supported launchpad uses either today); or with no argument, ElysPump coins' `claim()`,
+    /// which pays the caller. On another contract (the coin's hook), as `selector(stakeToken, address(this))`:
+    /// `claimRewards(token, recipient)` (no supported launchpad uses it today), which pays the caller's dividends in that token to the recipient.
     bytes4 internal constant CLAIM_FOR = bytes4(keccak256("claimFor(address)"));
     bytes4 internal constant CLAIM_REWARDS_FOR = bytes4(keccak256("claimRewards(address)"));
     bytes4 internal constant CLAIM = bytes4(keccak256("claim()"));

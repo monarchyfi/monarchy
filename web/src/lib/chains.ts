@@ -13,13 +13,13 @@ export const elysiumTestnet = defineChain({
   testnet: true,
 });
 
-/** Elysium mainnet, where Ascend v5, Volta, ElysPump, Boxa, Kleos and Montra run. VITE_MAINNET_RPC_URL points it at another node (a local
+/** Elysium mainnet, where Ascend v5, Montra and ElysPump run. VITE_MAINNET_RPC_URL points it at another node (a local
  * anvil fork for a rehearsal, say). */
 export const elysiumMainnet = defineChain({
   id: 99901,
   name: "Elysium",
   nativeCurrency: { name: "HYPE", symbol: "HYPE", decimals: 18 },
-  rpcUrls: { default: { http: [import.meta.env.VITE_MAINNET_RPC_URL || "https://rpc.eleos.fun"] } },
+  rpcUrls: { default: { http: [import.meta.env.VITE_MAINNET_RPC_URL || "https://rpc.elysium.kinetiq.xyz"] } },
   blockExplorers: { default: { name: "Elysium Explore", url: "https://elysiumexplore.com" } },
   contracts: { multicall3: { address: "0xcA11bde05977b3631167028862bE2a173976CA11" } },
 });
